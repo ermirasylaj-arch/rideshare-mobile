@@ -80,7 +80,9 @@ export async function POST(request: Request) {
     const accepted = await pranoKerkesen(body.requestId, profile.id);
     if (!accepted) {
       return Response.json(
-        { error: "Kërkesa nuk është më në pritje ose udhëtimi nuk ka vende." },
+        {
+          error: "Kërkesa nuk u pranua. Rifresko listën; mund të jetë pranuar tashmë ose udhëtimi nuk ka vende.",
+        },
         { status: 409 },
       );
     }
