@@ -2,17 +2,19 @@ import { getServerSession } from "next-auth";
 import { ListaUdhetimesh } from "@/components/ListaUdhetimesh";
 import { authOptions } from "@/lib/auth";
 import { lexoPreferimet } from "@/lib/preferimet";
-import { lexoUdhetimet, type Udhetim } from "@/lib/udhetimet";
+import { lexoUdhetimet } from "@/lib/udhetimet";
 import Link from "next/link";
 
 export const dynamic = "force-dynamic";
 
 export default async function Home() {
-  let udhetimet: Udhetim[];
-  try {
-    udhetimet = await lexoUdhetimet();
-  } catch (error) {
-    console.error("Nuk u lexuan udhëtimet nga databaza.", error);
+  const [udhetimetResult, sessionResult] = await Promise.allSettled([
+    lexoUdhetimet(),
+    getServerSession(authOptions),
+  ]);
+
+  if (udhetimetResult.status === "rejected") {
+    console.error("Nuk u lexuan udhëtimet nga databaza.", udhetimetResult.reason);
     return (
       <main className="page-shell">
         <section className="intro">
@@ -28,13 +30,16 @@ export default async function Home() {
     );
   }
 
+  const udhetimet = udhetimetResult.value;
   let eshteKycur = false;
   let preferimet: string[] = [];
   let gabimNeLexim = false;
 
-  try {
-    const session = await getServerSession(authOptions);
-    const githubId = session?.user?.id;
+  if (sessionResult.status === "rejected") {
+    console.error("Nuk u verifikua sesioni i përdoruesit.", sessionResult.reason);
+    gabimNeLexim = true;
+  } else {
+    const githubId = sessionResult.value?.user?.id;
     if (githubId && /^\d+$/.test(githubId)) {
       eshteKycur = true;
       try {
@@ -44,9 +49,6 @@ export default async function Home() {
         gabimNeLexim = true;
       }
     }
-  } catch (error) {
-    console.error("Nuk u verifikua sesioni i përdoruesit.", error);
-    gabimNeLexim = true;
   }
 
   return (
